@@ -39,7 +39,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 					})
 					if open then
 						local is_loc = true
-						util.open_or_focus_qflist(is_loc)
+						util.open_or_focus_qf(is_loc)
 					end
 					if callback then pcall(callback) end
 				end,
@@ -70,7 +70,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 						idx = find_match_idx(opts),
 					})
 					local is_loc = false
-					util.open_or_focus_qflist(is_loc)
+					util.open_or_focus_qf(is_loc)
 				end,
 			})
 		end, { buffer = true })

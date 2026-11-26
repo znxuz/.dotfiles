@@ -14,6 +14,7 @@ set list
 set sbr=>\\
 set nosmd
 set jop=view
+set cul
 filetype plugin indent on
 
 let mapleader = " "
@@ -143,16 +144,6 @@ aug END
 aug highlight_yank
 	au!
 	au TextYankPost * sil! lua vim.hl.on_yank {timeout = 50}
-aug END
-
-aug active_cursorline
-	au!
-	au WinEnter,BufEnter * setl cul
-	au WinEnter,BufEnter *
-				\ if getwinvar(winnr(), '&filetype') == 'qf' |
-				\   call setwinvar(winnr('#'), '&cul', 1) |
-				\ endif
-	au WinLeave,BufLeave * setl nocul
 aug END
 
 " === plugins ===

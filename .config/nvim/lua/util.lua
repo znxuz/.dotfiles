@@ -4,8 +4,8 @@ local ARGS = {
 	"rg",
 	"--smart-case",
 	"--hidden",
+	"--no-ignore-vcs",
 	"--ignore-file=" .. vim.env.HOME .. "/.config/fd/ignore",
-	-- "--no-ignore-vcs",
 	-- "--sort=path"
 }
 local SEARCH_CMD = table.concat(ARGS, " ")
@@ -17,14 +17,14 @@ M.search = {
 		GREP_CMD = SEARCH_CMD .. ' --vimgrep',
 		GREP_EFM = "%f:%l:%c:%m"
 	},
-	try_enable_fuzzy = function(s)
+	try_enable_fuzzy = function(s, to_shell)
 		local pat = s:match("^(%S+)") or s
 		local rest = s:sub(#pat + 1)
-		if pat:sub(1, 1) == "*" then
-			-- dont need to double quote the pattern if its supplied as execvp arg instead of being passed into shell
-			pat = pat:gsub("^%*", ""):gsub(".", ".*%0") .. ".*"
-		end
-		return pat .. rest
+		if pat:sub(1, 1) == "*" then pat = pat:gsub("^%*", ""):gsub(".", ".*%0") .. ".*" end
+		local res = pat .. rest
+		-- no double quote if supplied as execvp arg instead of passed into shell
+		if not to_shell then return res end
+		return vim.fn.shellescape(res)
 	end,
 	get_result = function(cmd, stdin)
 		local out = vim.system(cmd, { text = true, stdin = stdin }):wait().stdout
@@ -33,6 +33,7 @@ M.search = {
 }
 
 M.search.find_or_filter = function(args, _, from)
+	-- TODO: support multiple args i.e. flags
 	local pat, dir = args:match("(%S+)%s*(%S*)")
 	local entries = from or
 			M.search.get_result(vim.list_extend(vim.deepcopy(ARGS), { "--files", (dir and dir ~= "") and dir or nil }))
@@ -47,13 +48,10 @@ M.shorten_path = function(path)
 	return path
 end
 
-M.open_or_focus_qflist = function(is_loc)
-	if is_loc then
-		pcall(vim.cmd.lcl)
-		pcall(vim.cmd.lw)
-	else
-		pcall(vim.cmd.ccl)
-		pcall(vim.cmd.cw)
+M.open_or_focus_qf = function(is_loc)
+	local size = is_loc and vim.fn.getloclist(0, { size = 1 }).size or vim.fn.getqflist({ size = 1 }).size
+	if size > 0 then
+		vim.cmd(is_loc and "lope" or "cope")
 	end
 end
 

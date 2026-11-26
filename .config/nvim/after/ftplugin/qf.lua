@@ -177,4 +177,4 @@ vim.keymap.set('n', 'i', function()
 			quickfixtextfunc = qftf,
 		})
 	end)
-end, { buffer = true, silent = true, desc = "dynamic fuzzy filter" })
+end, { buffer = true, silent = true, desc = "dynamic qf/loc list fuzzy filter" })

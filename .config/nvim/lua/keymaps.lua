@@ -3,10 +3,10 @@ local util = require 'util'
 vim.keymap.set('n', 'gL', '<cmd>Lazy<cr>')
 vim.keymap.set('n', '<c-k>', '<cmd>Man<cr>')
 vim.keymap.set('n', 'gl', function()
-	util.open_or_focus_qflist(true)
+	util.open_or_focus_qf(true)
 end)
 vim.keymap.set('n', 'go', function()
-	util.open_or_focus_qflist(false)
+	util.open_or_focus_qf(false)
 end)
 
 vim.keymap.set('n', 'g<tab>', '<c-w>g<tab>', {
@@ -46,7 +46,7 @@ vim.api.nvim_create_user_command('Find', function(opts)
 			:totable()
 	local is_loc = true
 	util.populate_loclist(result, opts.name)
-	util.open_or_focus_qflist(is_loc)
+	util.open_or_focus_qf(is_loc)
 end, {
 	nargs = '+',
 	complete = 'file'
@@ -83,7 +83,7 @@ vim.api.nvim_create_user_command('Buf', function(opts)
 
 	local bufnr = vim.fn.getloclist(0, { qfbufnr = 0 }).qfbufnr
 	local is_loc = true
-	util.open_or_focus_qflist(is_loc)
+	util.open_or_focus_qf(is_loc)
 
 	-- TODO: refactor to make it the delete work as operator
 	vim.keymap.set('n', 'dd', function()
@@ -113,17 +113,20 @@ vim.keymap.set("n", "gb", '<cmd>Buf<cr>')
 vim.o.grepprg = util.search.constants.GREP_CMD
 vim.o.grepformat = util.search.constants.GREP_EFM
 vim.api.nvim_create_user_command('Gr', function(opts)
-	local fargs = opts.fargs
-	if opts.fargs[#fargs] then
-		opts.fargs[#fargs] = util.search.try_enable_fuzzy(opts.fargs[#fargs])
+	for i, arg in ipairs(opts.fargs) do
+		if #opts.fargs == 1 or not arg:match("^%-") then
+			opts.fargs[i] = util.search.try_enable_fuzzy(arg, true)
+			break
+		end
 	end
+
 	vim.cmd.grep({
-		args = fargs,
+		args = opts.fargs,
 		bang = true,
 		mods = { silent = true }
 	})
 	local is_loc = false
-	util.open_or_focus_qflist(is_loc)
+	util.open_or_focus_qf(is_loc)
 end, {
 	nargs = '+',
 	complete = 'file'
