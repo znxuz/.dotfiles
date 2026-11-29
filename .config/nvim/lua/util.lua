@@ -15,9 +15,11 @@ M.search = {
 		FIND_CMD = SEARCH_CMD,
 		FIND_EFM = "%f",
 		GREP_CMD = SEARCH_CMD .. ' --vimgrep',
-		GREP_EFM = "%f:%l:%c:%m"
+		GREP_EFM = "%f:%l:%c:%m,%f:%l:%c:" -- fallback to guard against %m being empty
 	},
 	try_enable_fuzzy = function(s, to_shell)
+		-- TODO:
+		-- - enable pat in format <opt...> pat <opt...> path <opt...>
 		local pat = s:match("^(%S+)") or s
 		local rest = s:sub(#pat + 1)
 		if pat:sub(1, 1) == "*" then pat = pat:gsub("^%*", ""):gsub(".", ".*%0") .. ".*" end
@@ -33,7 +35,10 @@ M.search = {
 }
 
 M.search.find_or_filter = function(args, _, from)
-	-- TODO: support multiple args i.e. flags
+	-- TODO:
+	-- - split args and pass into try_enable_fuzzy
+	-- - then extract dir to get entries
+	-- - pass everything else(pat (and flags)) as cmd
 	local pat, dir = args:match("(%S+)%s*(%S*)")
 	local entries = from or
 			M.search.get_result(vim.list_extend(vim.deepcopy(ARGS), { "--files", (dir and dir ~= "") and dir or nil }))
@@ -48,6 +53,10 @@ M.shorten_path = function(path)
 	return path
 end
 
+M.is_loc = function(winid)
+	return vim.fn.getwininfo(winid or vim.fn.win_getid())[1].loclist == 1
+end
+
 M.open_or_focus_qf = function(is_loc)
 	local size = is_loc and vim.fn.getloclist(0, { size = 1 }).size or vim.fn.getqflist({ size = 1 }).size
 	if size > 0 then
@@ -55,17 +64,13 @@ M.open_or_focus_qf = function(is_loc)
 	end
 end
 
-M.populate_loclist = function(filenames, title, opts)
+M.files_to_loclist = function(lines, title, opts)
 	opts = opts or {}
 	local winid = opts.winid or 0
 	local action = opts.action or ' '
 
-	if action == 'r' then
-		vim.fn.setloclist(winid, {}, 'r', { items = {} })
-	end
-
 	vim.fn.setloclist(winid, {}, action, {
-		lines = filenames,
+		lines = lines,
 		efm = M.search.constants.FIND_EFM,
 		title = title,
 		quickfixtextfunc = function(info)
@@ -106,10 +111,6 @@ M.run_shell_cmd = function(cmd)
 	})
 	vim.cmd.sb(scratch_buf)
 	-- vim.api.nvim_set_current_win(w)
-end
-
-M.is_loc = function(winid)
-	return vim.fn.getwininfo(winid or vim.fn.win_getid())[1].loclist == 1
 end
 
 return M

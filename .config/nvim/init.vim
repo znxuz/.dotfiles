@@ -85,9 +85,9 @@ fu! DefSTL() abort
 	let file_hl = is_main ? '%#FileHl#' : is_term ? '%#StatusLine#' : '%#StatusLineNC#'
 	let alt_hl = is_main ? '%#AltFileHl#' : is_term ? '%#STatusLine#' : '%#StatusLineNC#'
 	let cur_file = fnamemodify(bufname(winbufnr(g:statusline_winid)), ':p')
-	let alt_file_nr = win_execute(g:statusline_winid, 'echo bufnr("#")')->trim()->str2nr()
-	let alt_file = alt_file_nr > 0 ? fnamemodify(bufname(alt_file_nr), ':p') : ''
 	let sep = stridx(cur_file, getcwd()) == 0 ? '/' : ' '
+	let alt_file = bufname(win_execute(g:statusline_winid, 'echo bufnr("#")')->trim()->str2nr())
+	let alt_file = alt_file != "" ? fnamemodify(alt_file, ':p') : ''
 	let show_alt = !empty(alt_file) && alt_file !=# cur_file
 
 	let stl = ""

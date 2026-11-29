@@ -45,7 +45,7 @@ vim.api.nvim_create_user_command('Find', function(opts)
 			:map(util.shorten_path)
 			:totable()
 	local is_loc = true
-	util.populate_loclist(result, opts.name)
+	util.files_to_loclist(result, opts.name)
 	util.open_or_focus_qf(is_loc)
 end, {
 	nargs = '+',
@@ -76,7 +76,7 @@ vim.api.nvim_create_user_command('Buf', function(opts)
 	local result = string.len(opts.args) ~= 0 and
 			util.search.find_or_filter(opts.args, nil, bufnames) or
 			bufnames
-	util.populate_loclist(result, opts.name, {
+	util.files_to_loclist(result, opts.name, {
 		show_modified = true,
 		show_lastused = true
 	})
@@ -88,20 +88,14 @@ vim.api.nvim_create_user_command('Buf', function(opts)
 	-- TODO: refactor to make it the delete work as operator
 	vim.keymap.set('n', 'dd', function()
 		local list = vim.fn.getloclist(0)
-		local row = vim.api.nvim_win_get_cursor(0)[1]
-		vim.cmd('bw ' .. list[row].bufnr)
-		table.remove(list, row)
-
-		local filenames = vim.iter(list)
-				:map(function(e) return util.shorten_path(vim.fn.bufname(e.bufnr)) end)
-				:totable()
-		util.populate_loclist(filenames, opts.name, {
-			show_modified = true,
-			show_lastused = true
+		local lnum = vim.api.nvim_win_get_cursor(0)[1]
+		vim.cmd('bw ' .. list[lnum].bufnr)
+		table.remove(list, lnum)
+		vim.fn.setloclist(0, {}, 'r', {
+			items = list,
+			title = opts.name,
+			idx = math.min(lnum, #list)
 		})
-		if #filenames > 0 then
-			vim.api.nvim_win_set_cursor(0, { math.min(row, #filenames), 0 })
-		end
 	end, { buffer = bufnr }) -- TODO: refactor to buf once ubuntu unstable supports
 end, {
 	nargs = '*',
@@ -183,6 +177,7 @@ local function toggleterm()
 		return term_winid
 	end
 	local function open_if_buffered()
+		-- FIXME: handle already exited but still unquitted term
 		local termbuf = vim.iter(vim.api.nvim_list_bufs())
 				:map(vim.api.nvim_buf_get_name)
 				:find(term_name)

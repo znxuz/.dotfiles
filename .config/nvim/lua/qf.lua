@@ -73,8 +73,6 @@ local function message_start(line)
 end
 
 local function build(buf)
-	if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= 'quickfix' then return end
-	if vim.fn.bufwinid(buf) == -1 then return end -- not displayed in this tab page
 	if built[buf] == vim.b[buf].changedtick then return end
 	built[buf] = vim.b[buf].changedtick
 
@@ -103,5 +101,16 @@ end
 
 vim.api.nvim_create_autocmd({ 'BufWinEnter', 'TextChanged' }, {
 	group = vim.api.nvim_create_augroup('qf_lang_syntax', { clear = true }),
-	callback = function(ev) build(ev.buf) end
+	callback = function(ev)
+		-- schedule to the next loop to let new items settle first
+		vim.schedule(function()
+			if not vim.api.nvim_buf_is_valid(ev.buf)
+					or vim.bo[ev.buf].buftype ~= 'quickfix'
+					or vim.fn.bufwinid(ev.buf) == -1 then -- not displayed in this tab page
+				return
+			end
+			build(ev.buf)
+			vim.cmd.redraw()
+		end)
+	end,
 })
