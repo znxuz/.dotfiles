@@ -17,16 +17,20 @@ M.search = {
 		GREP_CMD = SEARCH_CMD .. ' --vimgrep',
 		GREP_EFM = "%f:%l:%c:%m,%f:%l:%c:" -- fallback to guard against %m being empty
 	},
-	try_enable_fuzzy = function(s, to_shell)
-		-- TODO:
-		-- - enable pat in format <opt...> pat <opt...> path <opt...>
-		local pat = s:match("^(%S+)") or s
-		local rest = s:sub(#pat + 1)
-		if pat:sub(1, 1) == "*" then pat = pat:gsub("^%*", ""):gsub(".", ".*%0") .. ".*" end
-		local res = pat .. rest
-		-- no double quote if supplied as execvp arg instead of passed into shell
-		if not to_shell then return res end
-		return vim.fn.shellescape(res)
+	arg_to_list = function(args)
+		local list = type(args) == "string" and vim.split(args, "%s+", { trimempty = true }) or args
+		return list
+	end,
+	args_shellescape = function (args)
+		for i, arg in ipairs(args) do args[i] = vim.fn.shellescape(arg) end
+	end,
+	args_enable_fuzzy = function(args)
+		for i, arg in ipairs(args) do
+			if #args == 1 or not vim.startswith(arg, "-") then
+				if vim.startswith(arg, "*") then args[i] = arg:gsub("^%*", ""):gsub(".", ".*%0") .. ".*" end
+				break
+			end
+		end
 	end,
 	get_result = function(cmd, stdin)
 		local out = vim.system(cmd, { text = true, stdin = stdin }):wait().stdout
@@ -34,16 +38,21 @@ M.search = {
 	end
 }
 
-M.search.find_or_filter = function(args, _, from)
-	-- TODO:
-	-- - split args and pass into try_enable_fuzzy
-	-- - then extract dir to get entries
-	-- - pass everything else(pat (and flags)) as cmd
-	local pat, dir = args:match("(%S+)%s*(%S*)")
-	local entries = from or
+M.search.find_or_filter = function(s, _, from_list)
+	local args = M.search.arg_to_list(s)
+
+	local idx, dir = vim.iter(args)
+			:enumerate()
+			:filter(function(_, arg) return not vim.startswith(arg, "-") end)
+			:nth(2)
+	if idx then table.remove(args, idx) end
+	from_list = from_list or
 			M.search.get_result(vim.list_extend(vim.deepcopy(ARGS), { "--files", (dir and dir ~= "") and dir or nil }))
-	local cmd = vim.list_extend(vim.deepcopy(ARGS), { M.search.try_enable_fuzzy(pat) })
-	return M.search.get_result(cmd, entries)
+
+	M.search.args_enable_fuzzy(args)
+	local cmd = vim.list_extend(vim.deepcopy(ARGS), args)
+
+	return M.search.get_result(cmd, from_list)
 end
 
 M.shorten_path = function(path)

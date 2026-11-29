@@ -51,7 +51,7 @@ end, {
 	nargs = '+',
 	complete = 'file'
 })
-vim.opt.findfunc = "v:lua.require('util').search.find"
+vim.opt.findfunc = "v:lua.require('util').search.find_or_filter" -- FIXME broken
 vim.keymap.set("n", "gs", ":Find ")
 vim.keymap.set("v", "gs", [["ty:Find t<cr>]])
 
@@ -81,11 +81,11 @@ vim.api.nvim_create_user_command('Buf', function(opts)
 		show_lastused = true
 	})
 
-	local bufnr = vim.fn.getloclist(0, { qfbufnr = 0 }).qfbufnr
 	local is_loc = true
 	util.open_or_focus_qf(is_loc)
 
 	-- TODO: refactor to make it the delete work as operator
+	local bufnr = vim.fn.getloclist(0, { qfbufnr = 0 }).qfbufnr
 	vim.keymap.set('n', 'dd', function()
 		local list = vim.fn.getloclist(0)
 		local lnum = vim.api.nvim_win_get_cursor(0)[1]
@@ -107,13 +107,8 @@ vim.keymap.set("n", "gb", '<cmd>Buf<cr>')
 vim.o.grepprg = util.search.constants.GREP_CMD
 vim.o.grepformat = util.search.constants.GREP_EFM
 vim.api.nvim_create_user_command('Gr', function(opts)
-	for i, arg in ipairs(opts.fargs) do
-		if #opts.fargs == 1 or not arg:match("^%-") then
-			opts.fargs[i] = util.search.try_enable_fuzzy(arg, true)
-			break
-		end
-	end
-
+	util.search.args_enable_fuzzy(opts.fargs)
+	util.search.args_shellescape(opts.fargs)
 	vim.cmd.grep({
 		args = opts.fargs,
 		bang = true,
@@ -136,7 +131,7 @@ vim.keymap.set("v", "gp", function()
 			'-F',
 			'--multiline',
 			'--',
-			vim.fn.shellescape(get_selection()), -- search term must be at the end
+			get_selection()
 		},
 	})
 end, { silent = true })
