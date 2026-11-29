@@ -1,10 +1,5 @@
 local util = require 'util'
 
-local function set_prev_win(prev_winid, cur_winid)
-	vim.api.nvim_set_current_win(prev_winid)
-	vim.api.nvim_set_current_win(cur_winid)
-end
-
 -- avoid default keybind for open in case the entry doesn't have an associated line number,
 -- so that cursor would always be positioned at the top of the file when selecting the entry
 -- using default keybind in qf
@@ -30,7 +25,7 @@ local function open(close, prev_winid)
 	if close then
 		pcall(vim.api.nvim_win_close, qf_win, false) -- would throw err if qf_win became the last/only win upon closing
 	end
-	vim.api.nvim_set_current_win(prev_winid) -- explicitly switch in case of a new tabpage
+	vim.api.nvim_set_current_win(prev_winid)     -- explicitly switch in case of a new tabpage
 end
 
 local function split_open(new_win)
@@ -43,12 +38,41 @@ local function split_open(new_win)
 end
 
 vim.keymap.set('n', 'o', open, { buffer = true, silent = true })
-vim.keymap.set('n', '<cr>', function() open(true) end, { buffer = true, silent = true, remap = true })
-vim.keymap.set('n', '<c-s>', function() split_open(vim.cmd.sp) end, { buffer = true, silent = true })
-vim.keymap.set('n', '<c-v>', function() split_open(vim.cmd.vsp) end, { buffer = true, silent = true, remap = true })
-vim.keymap.set('n', '<c-t>', function() split_open(function () vim.cmd('tab split') end) end, { buffer = true, silent = true, remap = true })
+vim.keymap.set('n', '<cr>', function() open(true) end, {
+	buffer = true,
+	silent = true,
+	remap = true
+})
+vim.keymap.set('n', '<c-s>', function() split_open(vim.cmd.sp) end, {
+	buffer = true,
+	silent = true
+})
+vim.keymap.set('n', '<c-v>', function() split_open(vim.cmd.vsp) end, {
+	buffer = true,
+	silent = true,
+	remap = true
+})
+vim.keymap.set('n', '<c-t>', function() split_open(function() vim.cmd('tab split') end) end, {
+	buffer = true,
+	silent = true,
+	remap = true
+})
 vim.keymap.set('n', 'p', function()
-	local center_win = function() vim.cmd('norm! zz') end
+	local function center_win() vim.cmd('norm! zz') end
+	local function set_prev_win(prev_winid, cur_winid)
+		if not vim.api.nvim_win_is_valid(prev_winid)
+				or not vim.api.nvim_win_is_valid(cur_winid) then
+			return
+		end
+		if prev_winid == cur_winid then return end
+
+		local saved_ei = vim.o.eventignore
+		vim.o.eventignore = "all"
+		vim.api.nvim_set_current_win(prev_winid)
+		vim.api.nvim_set_current_win(cur_winid)
+		vim.o.eventignore = saved_ei
+	end
+
 	local qf_winid = vim.api.nvim_get_current_win()
 	local prev_winid = vim.fn.win_getid(vim.fn.winnr('#'))
 	local qfline = (util.is_loc() and vim.fn.getloclist(0) or vim.fn.getqflist())[vim.api.nvim_win_get_cursor(0)[1]]
@@ -64,11 +88,17 @@ end, {
 vim.keymap.set('n', '{', function()
 	local prev = util.is_loc() and vim.cmd.lol or vim.cmd.col
 	pcall(prev)
-end, { buffer = true, silent = true })
+end, {
+	buffer = true,
+	silent = true
+})
 vim.keymap.set('n', '}', function()
 	local next = util.is_loc() and vim.cmd.lnew or vim.cmd.cnew
 	pcall(next)
-end, { buffer = true, silent = true })
+end, {
+	buffer = true,
+	silent = true
+})
 
 vim.api.nvim_create_autocmd({ "WinClosed" }, {
 	group = vim.api.nvim_create_augroup("qf", {}),
@@ -88,18 +118,16 @@ vim.api.nvim_create_autocmd({ "WinClosed" }, {
 })
 
 vim.keymap.set('n', 'i', function()
-	local winid = vim.api.nvim_get_current_win()
-	local is_loc = util.is_loc(winid)
+	local is_loc = util.is_loc(vim.api.nvim_get_current_win())
 
+	-- TODO: move into util
 	local function get_list(what)
-		if is_loc then
-			return what and vim.fn.getloclist(winid, what) or vim.fn.getloclist(winid)
-		end
+		if is_loc then return what and vim.fn.getloclist(0, what) or vim.fn.getloclist(0) end
 		return what and vim.fn.getqflist(what) or vim.fn.getqflist()
 	end
 	local function set_list(action, what)
 		if is_loc then
-			vim.fn.setloclist(winid, {}, action, what)
+			vim.fn.setloclist(0, {}, action, what)
 		else
 			vim.fn.setqflist({}, action, what)
 		end
@@ -177,4 +205,8 @@ vim.keymap.set('n', 'i', function()
 			quickfixtextfunc = qftf,
 		})
 	end)
-end, { buffer = true, silent = true, desc = "dynamic qf/loc list fuzzy filter" })
+end, {
+	buffer = true,
+	silent = true,
+	desc = "dynamic qf/loc list fuzzy filter"
+})

@@ -51,11 +51,11 @@ fu! s:SetModeSTL(target) abort
 	if a:target ==# ''
 		hi clear STL
 		hi clear FileHl
-		hi clear PrevFileHl
+		hi clear AltFileHl
 	else
 		exe 'hi link STL ' . a:target
 		hi link FileHl STL
-		hi link PrevFileHl STL
+		hi link AltFileHl STL
 	endif
 	redraws
 endfu
@@ -65,7 +65,7 @@ aug stl
 	au VimEnter * hi default link STL TabLine |
 				\ hi! default link StatusLine STL |
 				\ hi! default link FileHl SignColumn |
-				\ hi! default link PrevFileHl StatusLineNC
+				\ hi! default link AltFileHl StatusLineNC
 	au ModeChanged *:n call s:SetModeSTL('')
 	au ModeChanged *:ni* call s:SetModeSTL('Visual')
 	au ModeChanged *:i* call s:SetModeSTL('TermCursor')
@@ -83,16 +83,17 @@ fu! DefSTL() abort
 	let is_term = (&buftype ==# 'terminal')
 	let is_main = (g:statusline_winid == win_getid()) && !is_term
 	let file_hl = is_main ? '%#FileHl#' : is_term ? '%#StatusLine#' : '%#StatusLineNC#'
-	let prev_hl = is_main ? '%#PrevFileHl#' : is_term ? '%#STatusLine#' : '%#StatusLineNC#'
-	let cur_file = expand('%:p')
-	let prev_file = expand('#:p')
+	let alt_hl = is_main ? '%#AltFileHl#' : is_term ? '%#STatusLine#' : '%#StatusLineNC#'
+	let cur_file = fnamemodify(bufname(winbufnr(g:statusline_winid)), ':p')
+	let alt_file_nr = win_execute(g:statusline_winid, 'echo bufnr("#")')->trim()->str2nr()
+	let alt_file = alt_file_nr > 0 ? fnamemodify(bufname(alt_file_nr), ':p') : ''
 	let sep = stridx(cur_file, getcwd()) == 0 ? '/' : ' '
-	let show_prev = !empty(prev_file) && prev_file !=# cur_file
+	let show_alt = !empty(alt_file) && alt_file !=# cur_file
 
 	let stl = ""
 	let stl .= "%<" . Shorten(getcwd()) . sep
 	let stl .= file_hl . Shorten(cur_file) . "%*%4m%5r"
-	let stl .= prev_hl . (show_prev ? ' \ ' . fnamemodify(prev_file, ':t') : '') . "%*"
+	let stl .= alt_hl . (show_alt ? ' \ ' . fnamemodify(alt_file, ':t') : '') . "%*"
 	let stl .= "%{&pvw?' [PVW]':''}"
 	let stl .= "%{&paste?' [P]':''}"
 	let stl .= "%{luaeval(\"require('stl').inject()\")}"
@@ -152,3 +153,4 @@ lua require('config.lazy')
 lua require('keymaps')
 lua require('pvw')
 lua require('lsp')
+lua require('qf')
