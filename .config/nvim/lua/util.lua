@@ -6,6 +6,7 @@ local ARGS = {
 	"--hidden",
 	"--no-ignore-vcs",
 	"--ignore-file=" .. vim.env.HOME .. "/.config/fd/ignore",
+	"--no-messages" -- for :grep
 	-- "--sort=path"
 }
 local SEARCH_CMD = table.concat(ARGS, " ")

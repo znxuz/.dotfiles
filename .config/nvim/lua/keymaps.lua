@@ -9,7 +9,7 @@ vim.keymap.set('n', 'go', function()
 	util.open_or_focus_qf(false)
 end)
 
-vim.keymap.set('n', 'g<tab>', '<c-w>g<tab>', {
+vim.keymap.set('n', '<c-w><tab>', '<c-w>g<tab>', {
 	remap = true,
 	silent = true,
 	desc = "switch to previous tab"
