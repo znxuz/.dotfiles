@@ -6,7 +6,6 @@ set ttm=1
 set cb=unnamedplus
 set tgc
 set lcs=tab:│\ ,nbsp:␣,trail:•
-set cul
 set exrc
 set gcr=a:block
 set mouse=

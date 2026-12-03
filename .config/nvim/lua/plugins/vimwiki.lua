@@ -1,3 +1,28 @@
+local ROOT_DIR = vim.fs.normalize('~/Dropbox/notes')
+local DEF_SYNTAX = 'markdown'
+local DEF_EXT = '.md'
+
+local IGNORE = {
+	['fh'] = true,
+	['.obsidian'] = true
+}
+
+local function get_notes()
+	local notes = {}
+	for dir, type in vim.fs.dir(ROOT_DIR) do
+		if type == 'directory' and not IGNORE[dir] then
+			notes[#notes + 1] = {
+				name = dir,
+				path = vim.fs.joinpath(ROOT_DIR, dir),
+				syntax = DEF_SYNTAX,
+				ext = DEF_EXT,
+			}
+		end
+	end
+
+	return notes
+end
+
 return {
 	'vimwiki/vimwiki',
 	keys = {
@@ -7,20 +32,7 @@ return {
 	},
 	ft = 'markdown',
 	init = function()
-		vim.g.vimwiki_list = {
-			{
-				name = 'personal',
-				path = '~/Dropbox/notes/personal',
-				syntax = 'markdown',
-				ext = '.md'
-			},
-			{
-				name = 'work',
-				path = '~/Dropbox/notes/work',
-				syntax = 'markdown',
-				ext = '.md'
-			}
-		}
+		vim.g.vimwiki_list = get_notes()
 		vim.g.vimwiki_key_mappings = {
 			headers = 0,
 			lists = 0,

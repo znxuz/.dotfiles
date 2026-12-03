@@ -3,10 +3,10 @@ local util = require 'util'
 vim.keymap.set('n', 'gL', '<cmd>Lazy<cr>')
 vim.keymap.set('n', '<c-k>', '<cmd>Man<cr>')
 vim.keymap.set('n', 'gl', function()
-	util.open_or_focus_qf(true)
+	util.open_or_focus_qf({ is_loc = true })
 end)
 vim.keymap.set('n', 'go', function()
-	util.open_or_focus_qf(false)
+	util.open_or_focus_qf({ is_loc = false })
 end)
 
 vim.keymap.set('n', '<c-w><tab>', '<c-w>g<tab>', {
@@ -44,9 +44,8 @@ vim.api.nvim_create_user_command('Find', function(opts)
 	local result = vim.iter(util.search.find_or_filter(opts.args))
 			:map(util.shorten_path)
 			:totable()
-	local is_loc = true
-	util.files_to_loclist(result, opts.name)
-	util.open_or_focus_qf(is_loc)
+	util.files_to_loclist(result, { title = opts.name })
+	util.open_or_focus_qf({ is_loc = true })
 end, {
 	nargs = '+',
 	complete = 'file'
@@ -76,13 +75,12 @@ vim.api.nvim_create_user_command('Buf', function(opts)
 	local result = string.len(opts.args) ~= 0 and
 			util.search.find_or_filter(opts.args, nil, bufnames) or
 			bufnames
-	util.files_to_loclist(result, opts.name, {
+	util.files_to_loclist(result, {
+		title = opts.name,
 		show_modified = true,
 		show_lastused = true
 	})
-
-	local is_loc = true
-	util.open_or_focus_qf(is_loc)
+	util.open_or_focus_qf({ is_loc = true })
 
 	-- TODO: refactor to make it the delete work as operator
 	local bufnr = vim.fn.getloclist(0, { qfbufnr = 0 }).qfbufnr
@@ -114,8 +112,7 @@ vim.api.nvim_create_user_command('Gr', function(opts)
 		bang = true,
 		mods = { silent = true }
 	})
-	local is_loc = false
-	util.open_or_focus_qf(is_loc)
+	util.open_or_focus_qf({ is_loc = false })
 end, {
 	nargs = '+',
 	complete = 'file'
@@ -127,12 +124,9 @@ vim.keymap.set("v", "gp", function()
 		return table.concat(lines, "\n")
 	end
 	vim.cmd.Gr({
-		args = {
-			'-F',
-			'--multiline',
-			'--',
-			get_selection()
-		},
+		args = vim.iter({ util.search.constants.GREP_FIXED_STRING_FLAGS, { get_selection() } })
+				:flatten()
+				:totable(),
 	})
 end, { silent = true })
 

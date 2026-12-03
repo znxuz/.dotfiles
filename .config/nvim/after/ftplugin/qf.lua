@@ -4,10 +4,11 @@ local util = require 'util'
 -- so that cursor would always be positioned at the top of the file when selecting the entry
 -- using default keybind in qf
 local function open(close, prev_winid)
+	local is_loc = util.is_loc()
 	local qf_win = vim.api.nvim_get_current_win()
 	local row = vim.api.nvim_win_get_cursor(0)[1]
-	local qfline = (util.is_loc() and vim.fn.getloclist(0) or vim.fn.getqflist())[row]
-	local qf_cmd = util.is_loc() and 'll' or 'cc'
+	local qfline = util.get_list({ is_loc = is_loc })[row]
+	local qf_cmd = is_loc and 'll' or 'cc'
 	prev_winid = prev_winid or vim.fn.win_getid(vim.fn.winnr('#'))
 
 	vim.cmd.wincmd('z')
@@ -75,7 +76,8 @@ vim.keymap.set('n', 'p', function()
 
 	local qf_winid = vim.api.nvim_get_current_win()
 	local prev_winid = vim.fn.win_getid(vim.fn.winnr('#'))
-	local qfline = (util.is_loc() and vim.fn.getloclist(0) or vim.fn.getqflist())[vim.api.nvim_win_get_cursor(0)[1]]
+	local row = vim.api.nvim_win_get_cursor(0)[1]
+	local qfline = util.get_list({ is_loc = util.is_loc() })[row]
 
 	vim.cmd('pedit +' .. qfline.lnum .. ' ' .. vim.api.nvim_buf_get_name(qfline.bufnr))
 	set_prev_win(prev_winid, qf_winid)
@@ -120,18 +122,6 @@ vim.api.nvim_create_autocmd({ "WinClosed" }, {
 vim.keymap.set('n', 'i', function()
 	local is_loc = util.is_loc(vim.api.nvim_get_current_win())
 
-	-- TODO: move into util
-	local function get_list(what)
-		if is_loc then return what and vim.fn.getloclist(0, what) or vim.fn.getloclist(0) end
-		return what and vim.fn.getqflist(what) or vim.fn.getqflist()
-	end
-	local function set_list(action, what)
-		if is_loc then
-			vim.fn.setloclist(0, {}, action, what)
-		else
-			vim.fn.setqflist({}, action, what)
-		end
-	end
 	local function index_items(list)
 		local entries = {}
 		local belongs = {}
@@ -156,9 +146,9 @@ vim.keymap.set('n', 'i', function()
 		return entries, belongs
 	end
 
-	local original = get_list()
-	local title = get_list({ title = 1 }).title
-	local qftf = get_list({ quickfixtextfunc = 1 }).quickfixtextfunc
+	local original = util.get_list({ is_loc = is_loc })
+	local title = util.get_list({ is_loc = is_loc, what = { title = 1 } }).title
+	local qftf = util.get_list({ is_loc = is_loc, what = { quickfixtextfunc = 1 } }).quickfixtextfunc
 	local entries, belongs = index_items(original)
 
 	local match_counts = {}
@@ -180,10 +170,26 @@ vim.keymap.set('n', 'i', function()
 		return to_items(matched)
 	end
 	local function restore()
-		set_list('r', { items = original, title = title, quickfixtextfunc = qftf })
+		util.set_list({
+			is_loc = is_loc,
+			action = 'r',
+			what = {
+				items = original,
+				title = title,
+				quickfixtextfunc = qftf
+			}
+		})
 	end
 	local function preview(items)
-		set_list('r', { items = items, title = 'Filtered Results', quickfixtextfunc = qftf })
+		util.set_list({
+			is_loc = is_loc,
+			action = 'r',
+			what = {
+				items = items,
+				title = 'Filtered Results',
+				quickfixtextfunc = qftf
+			}
+		})
 	end
 
 	preview(original)
@@ -199,10 +205,13 @@ vim.keymap.set('n', 'i', function()
 		vim.api.nvim_del_autocmd(id)
 		restore()
 		if input == nil then return end
-		set_list(' ', {
-			items = filtered_items(input),
-			title = 'Filtered Results',
-			quickfixtextfunc = qftf,
+		util.set_list({
+			is_loc = is_loc,
+			what = {
+				items = filtered_items(input),
+				title = 'Filtered Results',
+				quickfixtextfunc = qftf,
+			}
 		})
 	end)
 end, {

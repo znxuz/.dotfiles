@@ -5,6 +5,8 @@
 
 -- now partially vibed by llm
 
+local util = require('util')
+
 local NS = vim.api.nvim_create_namespace('qf_lang_syntax')
 
 local sbufs = {}      -- filetype -> scratch buffer used to resolve syntax
@@ -77,9 +79,10 @@ local function build(buf)
 	built[buf] = vim.b[buf].changedtick
 
 	local win = vim.fn.bufwinid(buf)
-	local items = (require('util').is_loc(win)
-		and vim.fn.getloclist(win, { items = 1 })
-		or vim.fn.getqflist({ items = 1 })).items
+	local items = util.get_list({
+		is_loc = util.is_loc(win),
+		what = { items = 1 }
+	}).items
 	local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
 
 	vim.api.nvim_buf_clear_namespace(buf, NS, 0, -1)
